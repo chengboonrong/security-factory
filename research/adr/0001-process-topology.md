@@ -19,4 +19,5 @@ Four binaries in one Cargo workspace: `securityd`, `security-agent`, `securityct
 - Release engineering builds and signs four binaries on each OS.
 
 ## Constraint flags
-None for the topology itself. The agent's binary size is flagged in architecture.md.
+- The agent's binary size is flagged in architecture.md.
+- **Licence of the Linux eBPF programs.** The kernel only allows GPL-only helpers (e.g. `bpf_probe_read_kernel`, `bpf_perf_event_output`) for programs that declare a GPL-compatible licence string. This was verified in kernel source; see architecture.md. Decision (proposed): keep the eBPF programs in their own source directory under `GPL-2.0-only OR MIT`, set the licence string to "Dual MIT/GPL", embed the compiled bytecode in the agent, and state the split in NOTICE and the release notes. This is the same pattern as Pulsar (Apache-2.0 userspace, GPL-2.0 probes). The userspace agent stays Apache-2.0, because the bytecode is loaded into the kernel and not linked into our Rust code. Open question for legal review: does embedding GPL bytecode in the agent binary need anything beyond NOTICE plus offering the probe sources?
