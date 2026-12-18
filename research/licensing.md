@@ -10,7 +10,7 @@ Checked on 2026-12-18. Labels as in sources.md: **Verified** (read from the prim
 |---|---|---|---|---|
 | Semgrep registry rules (`semgrep/semgrep-rules`) | Semgrep Rules License v1.0 | **No.** Internal business use only; no distribution, no "as a service" | Do not mirror or re-serve | Verified |
 | SigmaHQ rules (`SigmaHQ/sigma`) | Detection Rule License (DRL) 1.1 | Yes, as a separate rule pack with attribution | Every match message keeps the rule `author` | Verified |
-| CIS Benchmark text (non-member PDFs) | CC BY-NC-SA 4.0 plus CIS terms of use | **No.** No derivative works, no posting, NC conflicts with commercial users | No "CIS compliant" claims | Verified (terms) / Counsel (ID-only mapping) |
+| CIS Benchmark text (non-member PDFs) | CC BY-NC-SA 4.0 plus CIS terms of use | **No.** No derivative works, no posting; NC likely conflicts with commercial users | No "CIS compliant" claims | Verified (licence and terms text) / Hypothesis (NC conflict) / Counsel (ID-only mapping) |
 | OSV data (osv.dev) | Per source: CC0, CC-BY 4.0, CC-BY-SA 4.0, MIT, Apache-2.0, BSD, and one CC-BY-NC-ND | No pre-built feed in the release. Fetch at runtime | Keep per-advisory source and licence; exclude NC sources by default | Verified |
 | Trivy DB (`ghcr.io/aquasecurity/trivy-db`) | Code Apache-2.0; DB content aggregates upstream feeds with no single data licence stated | No. Trivy (user-installed) downloads it | Do not mirror the OCI artifact without review | Verified (code licence, no data licence found) / Counsel (mirroring) |
 | YARA: Neo23x0/signature-base | DRL 1.1 | Yes, separate pack with attribution | As Sigma | Verified |
@@ -105,7 +105,8 @@ v0.4 recorded "LICENSE file is MIT; Cargo.toml says `MIT AND Apache-2.0 AND BSD-
 
 ### Prior art
 - `aya-rs/aya-template@f55199d4a6f3883349a3c0e633be69b8e6c32fff` (the project generator Aya users start from): userspace "MIT or Apache-2.0", eBPF code "GPL-2.0 or MIT", licence section `b"Dual MIT/GPL\0"`, and the userspace binary **embeds** the compiled probe with `aya::include_bytes_aligned!`. Verified. That is exactly the ADR-0001 layout, and it is the default for every Aya project.
-- Pulsar: Apache-2.0 userspace, GPL-2.0 probes (v0.4). Rustinel: see [rustinel-deep-dive.md](rustinel-deep-dive.md).
+- Pulsar: Apache-2.0 userspace, GPL-2.0 probes (v0.4).
+- Rustinel: probes declared Apache-2.0 with no `license` section; Aya then tells the kernel "GPL" by default. An inconsistency, not a model to copy ([rustinel-deep-dive.md](rustinel-deep-dive.md)).
 
 ### What we may ship (research position, not a legal conclusion)
 | Item | Licence | Basis |
