@@ -3,3 +3,4 @@
 - v0.2: Rust-first lightweight architecture and performance targets.
 - v0.2.1: mandatory server, client and cross-layer audit scope.
 - v0.3: consolidated handoff and initial architecture research assignment.
+- v0.4: verified sources at pinned commits (`research/sources.md`), full-stack audit feasibility matrix with mobile platform restrictions (`research/audit-feasibility.md`), candidate architecture with constraint check and preliminary ADRs 0001 to 0008 (`research/architecture.md`, `research/adr/`).
