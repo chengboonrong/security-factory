@@ -105,7 +105,8 @@ v0.4 recorded "LICENSE file is MIT; Cargo.toml says `MIT AND Apache-2.0 AND BSD-
 
 ### Prior art
 - `aya-rs/aya-template@f55199d4a6f3883349a3c0e633be69b8e6c32fff` (the project generator Aya users start from): userspace "MIT or Apache-2.0", eBPF code "GPL-2.0 or MIT", licence section `b"Dual MIT/GPL\0"`, and the userspace binary **embeds** the compiled probe with `aya::include_bytes_aligned!`. Verified. That is exactly the ADR-0001 layout, and it is the default for every Aya project.
-- Pulsar: Apache-2.0 userspace, GPL-2.0 probes (v0.4). Rustinel: see [rustinel-deep-dive.md](rustinel-deep-dive.md).
+- Pulsar: Apache-2.0 userspace, GPL-2.0 probes (v0.4).
+- Rustinel: probes declared Apache-2.0 with no `license` section; Aya then tells the kernel "GPL" by default. An inconsistency, not a model to copy ([rustinel-deep-dive.md](rustinel-deep-dive.md)).
 
 ### What we may ship (research position, not a legal conclusion)
 | Item | Licence | Basis |
