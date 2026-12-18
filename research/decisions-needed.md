@@ -13,6 +13,10 @@ Each item gives options, a recommendation and the evidence behind it, so it can 
 | D7 | Which "nano" and "NullShift" | Confirm nano = `nano-rs/nano`, NullShift = `hegazi-sec/nullshift`, both reference only | Low |
 | D8 | Counsel review of licence items | Engage before first public release | Before release |
 | D9 | CIS mapping | Own checks with bare CIS ids only; no vendor membership for MVP | Before compliance reports |
+| D10 | Proposed ADR changes from the threat model (11) | Accept all; apply to ADRs 0001 to 0008 in v0.6 | Before any prototype that touches approvals or the agent |
+| D11 | Admin signing-key storage | Offline key on a hardware token (FIDO2/PIV) held by the admin, signing only policy bundles, templates and check packs | Before executor prototype |
+| D12 | Open an upstream issue on Rustinel's eBPF licence section | Yes, a short factual issue, after the owner reads the wording | Any time; outward-facing |
+| D13 | Rustinel as optional telemetry sensor on Linux and Windows too | Yes for MVP, opt-in per host, behind the TB11 ingest controls | Before MVP telemetry work |
 
 ## D1. Build-time Node for the UI
 
@@ -113,7 +117,7 @@ Fresh GitHub search on 2026-12-18 (Verified via `gh search repos` and `gh api re
 
 ## D8. Counsel review
 
-From [licensing.md](licensing.md): (1) GPL-2.0 probe object embedded in the Apache-2.0 agent binary, or shipped alongside; (2) dual MIT reliance for the probes; (3) Semgrep Rules License and MSP use; (4) DRL 1.1 next to Apache-2.0; (5) CC-BY-SA feed data in an offline bundle; (6) bare CIS recommendation ids in checks; (7) reuse of Rustinel's Apache-2.0 eBPF code, whose ELF carries the default "GPL" licence string. **Recommendation:** one counsel session covering all seven before the first public release; until then, follow the conservative choice listed for each.
+From [licensing.md](licensing.md): (1) GPL-2.0 probe object embedded in the Apache-2.0 agent binary, or shipped alongside; (2) dual MIT reliance for the probes; (3) Semgrep Rules License and MSP use; (4) DRL 1.1 next to Apache-2.0; (5) CC-BY-SA feed data in an offline bundle; (6) bare CIS recommendation ids in checks; (7) reuse of Rustinel's Apache-2.0 eBPF code, whose ELF carries the default "GPL" licence string; (8) mirroring the Trivy DB OCI artifact or shipping it in an offline bundle; (9) contributor terms for the probes: a DCO or CLA that grants both GPL-2.0 and MIT. Item 9 is also an owner decision: who signs off contributions, and whether the project uses a DCO (lighter) or a CLA (allows relicensing later). **Recommendation:** one counsel session covering all nine before the first public release; DCO for contributions unless counsel advises a CLA. Until then, follow the conservative choice listed for each.
 
 ## D9. CIS mapping
 
@@ -126,3 +130,60 @@ Evidence (Verified): non-member Benchmark PDFs are CC BY-NC-SA 4.0 with terms fo
 | C. No CIS references at all | Loses a common SME language |
 
 **Recommendation: A** for MVP; revisit B if customers ask for CIS reports.
+
+## D10. Proposed ADR changes from the threat model
+
+[threat-model.md](threat-model.md) lists these as "not yet applied". ADRs stay Proposed until the owner accepts them.
+
+| # | ADR | Change | Why (threat-model ref) |
+|---|---|---|---|
+| 1 | 0001, 0004 | Agent runs only compiled-in checks plus admin-signed check packs; securityd cannot add check types | TB3 T: compromised securityd ordering arbitrary reads |
+| 2 | 0002 | Approvals carry a WebAuthn assertion over the request hash, verified by the executor; emergency stop reachable without securityd | TB1, TB2, TB4: today securityd signs approvals itself |
+| 3 | 0005 | Cedar schema lists the action types `AiAgent` may never request; symcc proof in CI | P2, P3 |
+| 4 | 0006 | UI renders AI and tool output as inert text (no links, images or HTML) | TB1 T, P4 |
+| 5 | 0003 | Secret values in evidence stored redacted, with a separate encrypted reveal path | TB1 I, TB10 |
+| 6 | 0008 | Record and check external tool binary hashes | TB5 S |
+| 7 | 0004, 0008 | Rustinel webhook ingest: own listener, per-host secret, TLS, timestamp window, delivery-ID dedupe | TB11 |
+| 8 | 0004, 0008 | Server-side checks in the External-tool subprocess model, credentials decrypted only there and sent only to scope targets | TB12, residual risk 1 |
+| 9 | 0006 | rmcp server off by default, local socket with mTLS, each MCP client a Cedar `AiAgent` | TB13 |
+| 10 | 0003 | Agent spool and Parquet partitions covered by sequence numbers and the signed chain head | TB14 |
+| 11 | new | Notifications carry no evidence and no approve links | TB15 |
+
+**Recommendation:** accept all eleven. Items 1 to 6 were in the v0.5 threat model; 7 to 11 were added after the PR #2 review. Item 2 matters most: without it, a compromised securityd can forge approvals for any action the policy allows with approval.
+
+## D11. Admin signing-key storage
+
+ADR-0002 leaves the storage of the admin signing key open (Consequences), and ADR-0004 leaves key storage on SME servers without a TPM open. The key signs Cedar policy bundles, action templates and check packs (threat model A3).
+
+| Option | Notes |
+|---|---|
+| A. File on the securityd host | Simplest; a securityd compromise then owns the key, which defeats the executor boundary |
+| **B. Hardware token (FIDO2 or PIV) held by the admin; signing happens in `securityctl` on the admin's machine** | Key never on the server; a few signatures a month in practice (Hypothesis) |
+| C. Offline key file on the admin's laptop, passphrase-protected | No hardware cost; weaker if the laptop is compromised |
+| D. TPM or OS keystore on the server | Not available on many SME servers (ADR-0004); still on the host securityd runs on |
+
+**Recommendation: B, with C as the fallback** for owners without a token. Keep a second, sealed recovery key. Which signature scheme (minisign, Sigstore or other) is still open in ADR-0004.
+
+## D12. Upstream issue on Rustinel's eBPF licence
+
+Finding ([rustinel-deep-dive.md](rustinel-deep-dive.md)): its probes declare Apache-2.0, carry no `license` section, and Aya then tells the kernel "GPL" by default. Raising it is outward-facing and public.
+
+| Option | Notes |
+|---|---|
+| **A. Open a short factual issue** (what the code declares, what Aya defaults to, the kernel rule) and ask whether the author would dual-license the probes `GPL-2.0-only OR MIT` like Aya's template | Helps upstream; a yes would let us reuse the probes later |
+| B. Contact the maintainer privately | Less public; same content |
+| C. Do nothing | Leaves a known issue in a project we may integrate |
+
+**Recommendation: A**, after the owner approves the wording. No legal conclusion in the issue, only the facts.
+
+## D13. Rustinel as an optional telemetry sensor on Linux and Windows
+
+D5 covers macOS only. The deep dive recommends Rustinel as an opt-in External sensor for MVP telemetry on all three OSes, with its ECS webhooks going into securityd.
+
+| Option | Notes |
+|---|---|
+| **A. Opt-in on all OSes for MVP** | Real-time telemetry without writing our own sensors yet. Costs: a second privileged process per host (root or LocalSystem), 25.6 to 35.9 MB of extra binary, a bus factor of one, and the TB11 ingest controls |
+| B. macOS only (D5) | Linux and Windows get no real-time telemetry until our own sensors exist |
+| C. Not at all | Our agent polls only in MVP |
+
+**Recommendation: A**, opt-in per host and never required, with the coverage UI showing hosts without it as a telemetry blind spot. Re-decide once our own eBPF and ETW sensors are measured (E4, E5).
