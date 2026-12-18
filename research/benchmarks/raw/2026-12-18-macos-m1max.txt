@@ -1,0 +1,66 @@
+# 2026-12-18T05:55:34Z Apple M1 Max 27.3 rustc 1.100.0 (0ef1bc386 2026-11-09)
+E1 size profile=release bin=hello bytes=343024
+E1 size profile=release bin=yarax bytes=21152128
+E1 size profile=release bin=yarax-pulley bytes=21239536
+E1 size profile=release bin=skeleton bytes=23825760
+E1 size profile=release bin=sqlite-eps bytes=2176992
+E1 size profile=size bin=hello bytes=285984
+E1 size profile=size bin=yarax bytes=10848848
+E1 size profile=size bin=yarax-pulley bytes=10898544
+E1 size profile=size bin=skeleton bytes=12467920
+E1 size profile=size bin=sqlite-eps bytes=1438608
+E2 rss hello run=1 idle_kib=1536 peak_bytes=1589248 info="READY"
+E2 rss hello run=2 idle_kib=1536 peak_bytes=1589248 info="READY"
+E2 rss hello run=3 idle_kib=1536 peak_bytes=1589248 info="READY"
+E2 rss yarax rules=1 run=1 idle_kib=10624 peak_bytes=10878976 info="rules=1 matches=1 scan_1MiB_us=150"
+E2 rss yarax rules=1 run=2 idle_kib=10560 peak_bytes=10813440 info="rules=1 matches=1 scan_1MiB_us=139"
+E2 rss yarax rules=1 run=3 idle_kib=10560 peak_bytes=10813440 info="rules=1 matches=1 scan_1MiB_us=133"
+E2 rss yarax-pulley rules=1 run=1 idle_kib=11264 peak_bytes=11534336 info="rules=1 matches=1 scan_1MiB_us=166"
+E2 rss yarax-pulley rules=1 run=2 idle_kib=11136 peak_bytes=11403264 info="rules=1 matches=1 scan_1MiB_us=128"
+E2 rss yarax-pulley rules=1 run=3 idle_kib=11104 peak_bytes=11370496 info="rules=1 matches=1 scan_1MiB_us=130"
+E2 rss yarax rules=100 run=1 idle_kib=12416 peak_bytes=12713984 info="rules=100 matches=1 scan_1MiB_us=842"
+E2 rss yarax rules=100 run=2 idle_kib=12304 peak_bytes=12599296 info="rules=100 matches=1 scan_1MiB_us=831"
+E2 rss yarax rules=100 run=3 idle_kib=13136 peak_bytes=13451264 info="rules=100 matches=1 scan_1MiB_us=945"
+E2 rss yarax-pulley rules=100 run=1 idle_kib=13152 peak_bytes=13467648 info="rules=100 matches=1 scan_1MiB_us=875"
+E2 rss yarax-pulley rules=100 run=2 idle_kib=13072 peak_bytes=13385728 info="rules=100 matches=1 scan_1MiB_us=934"
+E2 rss yarax-pulley rules=100 run=3 idle_kib=13152 peak_bytes=13467648 info="rules=100 matches=1 scan_1MiB_us=863"
+E2 rss yarax rules=1000 run=1 idle_kib=20032 peak_bytes=20512768 info="rules=1000 matches=1 scan_1MiB_us=929"
+E2 rss yarax rules=1000 run=2 idle_kib=20768 peak_bytes=21266432 info="rules=1000 matches=1 scan_1MiB_us=898"
+E2 rss yarax rules=1000 run=3 idle_kib=20016 peak_bytes=20496384 info="rules=1000 matches=1 scan_1MiB_us=892"
+E2 rss yarax-pulley rules=1000 run=1 idle_kib=19904 peak_bytes=20381696 info="rules=1000 matches=1 scan_1MiB_us=1023"
+E2 rss yarax-pulley rules=1000 run=2 idle_kib=20240 peak_bytes=20725760 info="rules=1000 matches=1 scan_1MiB_us=974"
+E2 rss yarax-pulley rules=1000 run=3 idle_kib=20208 peak_bytes=20692992 info="rules=1000 matches=1 scan_1MiB_us=980"
+E2 rss yarax rules=10000 run=1 idle_kib=93120 peak_bytes=95354880 info="rules=10000 matches=1 scan_1MiB_us=1316"
+E2 rss yarax rules=10000 run=2 idle_kib=90144 peak_bytes=92307456 info="rules=10000 matches=1 scan_1MiB_us=1326"
+E2 rss yarax rules=10000 run=3 idle_kib=90320 peak_bytes=92487680 info="rules=10000 matches=1 scan_1MiB_us=1307"
+E2 rss yarax-pulley rules=10000 run=1 idle_kib=90720 peak_bytes=92897280 info="rules=10000 matches=1 scan_1MiB_us=2255"
+E2 rss yarax-pulley rules=10000 run=2 idle_kib=90416 peak_bytes=92585984 info="rules=10000 matches=1 scan_1MiB_us=2255"
+E2 rss yarax-pulley rules=10000 run=3 idle_kib=90560 peak_bytes=92733440 info="rules=10000 matches=1 scan_1MiB_us=2254"
+E2 rss skeleton run=1 idle_kib=30848 peak_bytes=31588352 info="tls_versions=0 procs=1247 yara_hits=0"
+E2 rss skeleton run=2 idle_kib=30848 peak_bytes=31588352 info="tls_versions=0 procs=1249 yara_hits=0"
+E2 rss skeleton run=3 idle_kib=30752 peak_bytes=31490048 info="tls_versions=0 procs=1248 yara_hits=0"
+E3 run=1 rows=200000 batch=1 sync=NORMAL indexes=0 secs=2.462 eps=81226 bytes=102489712
+E3 run=2 rows=200000 batch=1 sync=NORMAL indexes=0 secs=2.519 eps=79392 bytes=102489712
+E3 run=3 rows=200000 batch=1 sync=NORMAL indexes=0 secs=2.519 eps=79384 bytes=102489712
+E3 run=1 rows=1000000 batch=100 sync=NORMAL indexes=0 secs=2.224 eps=449664 bytes=494366488
+E3 run=2 rows=1000000 batch=100 sync=NORMAL indexes=0 secs=2.255 eps=443530 bytes=494366488
+E3 run=3 rows=1000000 batch=100 sync=NORMAL indexes=0 secs=2.100 eps=476167 bytes=494366488
+E3 run=1 rows=1000000 batch=1000 sync=NORMAL indexes=0 secs=1.869 eps=534975 bytes=493700688
+E3 run=2 rows=1000000 batch=1000 sync=NORMAL indexes=0 secs=1.870 eps=534767 bytes=493700688
+E3 run=3 rows=1000000 batch=1000 sync=NORMAL indexes=0 secs=1.893 eps=528149 bytes=493700688
+E3 run=1 rows=1000000 batch=10000 sync=NORMAL indexes=0 secs=1.952 eps=512227 bytes=497643920
+E3 run=2 rows=1000000 batch=10000 sync=NORMAL indexes=0 secs=1.990 eps=502463 bytes=497643920
+E3 run=3 rows=1000000 batch=10000 sync=NORMAL indexes=0 secs=1.962 eps=509675 bytes=497643920
+E3 run=1 rows=1000000 batch=1000 sync=NORMAL indexes=2 secs=3.809 eps=262522 bytes=533586080
+E3 run=2 rows=1000000 batch=1000 sync=NORMAL indexes=2 secs=3.723 eps=268581 bytes=533586080
+E3 run=3 rows=1000000 batch=1000 sync=NORMAL indexes=2 secs=3.504 eps=285423 bytes=533586080
+E3 run=1 rows=1000000 batch=1000 sync=FULL indexes=0 secs=1.830 eps=546307 bytes=493700688
+E3 run=2 rows=1000000 batch=1000 sync=FULL indexes=0 secs=1.856 eps=538760 bytes=493700688
+E3 run=3 rows=1000000 batch=1000 sync=FULL indexes=0 secs=1.903 eps=525477 bytes=493700688
+E3 run=1 rows=1000000 batch=1000 sync=FULL indexes=2 secs=3.593 eps=278302 bytes=533586080
+E3 run=2 rows=1000000 batch=1000 sync=FULL indexes=2 secs=3.601 eps=277707 bytes=533586080
+E3 run=3 rows=1000000 batch=1000 sync=FULL indexes=2 secs=3.692 eps=270875 bytes=533586080
+E3 run=1 rows=20000 batch=1 sync=FULL indexes=0 secs=2.147 eps=9316 bytes=13561360
+E3 run=2 rows=20000 batch=1 sync=FULL indexes=0 secs=1.554 eps=12866 bytes=13561360
+E3 run=3 rows=20000 batch=1 sync=FULL indexes=0 secs=2.842 eps=7036 bytes=13561360
+exit=0
