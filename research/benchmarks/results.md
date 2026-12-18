@@ -13,7 +13,7 @@ First, cheapest measurements from [plan.md](plan.md): E1 (binary size), E2 (idle
 | Crates (from `Cargo.lock`) | yara-x 1.25.0 (wasmtime 48.0.12, cranelift-codegen 0.135.12, pulley-interpreter 48.0.12), rusqlite 0.44.0 with libsqlite3-sys 0.41.0 bundling SQLite 3.55.0, tokio 1.54.2, rustls 0.23.49 with ring 0.17.14, sysinfo 0.40.5, serde_json 1.0.157 |
 | Isolation | Scratch directory under `/tmp`, outside the repo. No network use by the programs (nothing opens a socket); crates were downloaded from crates.io by cargo |
 | Other load | Interactive desktop session; no builds running during measurement |
-| Sources | [experiments/](experiments/): `hello.rs`, `yarax.rs` (also used for `yarax-pulley`), `skeleton.rs`, `sqlite_eps.rs`, `profiles.toml`, `measure.sh` |
+| Sources | [experiments/](experiments/): `hello.rs`, `yarax.rs` (also used for `yarax-pulley`), `skeleton.rs`, `sqlite_eps.rs`, `profiles.toml`, `Cargo.lock`, `measure.sh`, `e1b_rustinel_sizes.sh` |
 
 Command: `sh research/benchmarks/experiments/measure.sh <target-dir> <scratch-dir>` after building every program with `--profile release` and `--profile size` (see plan.md for the exact setup).
 
@@ -30,11 +30,11 @@ Command: `sh research/benchmarks/experiments/measure.sh <target-dir> <scratch-di
 Readings:
 - **YARA-X alone is ~10.6 MB** of the 15 MB budget with the size profile (10.85 minus the 0.29 baseline). The size profile halves it (21.2 to 10.8 MB).
 - The `pulley` feature adds the interpreter but does not remove Cranelift: +50 KB, no saving.
-- The skeleton is 12.47 MB, leaving **~2.5 MB** for everything not yet linked: Aya + probes (Linux), ferrisetw (Windows), endpoint-sec (macOS), rsigma, the mTLS client stack, the check engine and the update verifier. Hypothesis: that does not fit on every OS; to be measured per target (E1 on Linux and Windows).
+- The skeleton is 12.47 MB, leaving **~2.5 MB** for everything not yet linked: Aya + probes (Linux), ferrisetw (Windows), endpoint-sec (macOS), rsigma, the mTLS client stack, the check engine and the update verifier. Hypothesis: that does not fit on every OS; to be measured per target (E1 on Linux and Windows). The headroom is optimistic: the skeleton builds a rustls `ClientConfig` but never performs a handshake (raw output `tls_versions=0`), so with fat LTO much of the TLS client path is probably not linked yet.
 
 ## E1b: Rustinel v1.12.0 release binaries
 
-Assets downloaded from the GitHub release and checked with `shasum -a 256 -c` against `rustinel-1.12.0-checksums-sha256.txt` (all OK). The minisign signature on that file was not checked (no minisign binary). Nothing was run.
+Script: [experiments/e1b_rustinel_sizes.sh](experiments/e1b_rustinel_sizes.sh) (re-run 2026-12-18, same numbers). Assets downloaded from the GitHub release and checked with `shasum -a 256 -c` against `rustinel-1.12.0-checksums-sha256.txt` (all OK). The minisign signature on that file was not checked (no minisign binary). Nothing was run.
 
 | Asset | Binary as shipped | Stripped with `llvm-strip` |
 |---|---:|---:|

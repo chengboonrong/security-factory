@@ -33,8 +33,8 @@ Exclusions, as HANDOFF.md says: OS, optional external scanners and local inferen
 | ID | What | How | Metric | Where | Status |
 |---|---|---|---|---|---|
 | E1 | Agent binary size per linked library | Minimal binaries: `hello` (baseline), `yarax` (YARA-X default, Cranelift JIT), `yarax-pulley` (YARA-X Pulley interpreter, needed under macOS Endpoint Security), `skeleton` (tokio + rustls/ring + rusqlite bundled + sysinfo + serde_json + YARA-X). Build both profiles; `ls -l`. Later: `cargo bloat --crates` for the breakdown, and Linux x86_64/aarch64 musl and Windows x64 targets | Stripped bytes | Mac (done), Linux and Windows VMs | **First results** |
-| E1b | Rustinel release binary sizes | Download v1.12.0 assets, verify SHA-256 from the release checksum file, `ls -l`, `llvm-strip` copy | Bytes | Any | **Done** |
-| E2 | Agent idle RSS | Same binaries: run, wait for `READY` plus 5 s, sample RSS 3 times 2 s apart (`ps -o rss=` on macOS, `VmRSS` on Linux, `WorkingSet64` and `PrivateMemorySize64` on Windows). YARA rule count sweep 1, 100, 1,000, 10,000 | KiB RSS | Mac (done), VMs | **First results** |
+| E1b | Rustinel release binary sizes | [experiments/e1b_rustinel_sizes.sh](experiments/e1b_rustinel_sizes.sh): download v1.12.0 assets, verify SHA-256 from the release checksum file, measure, `llvm-strip` a copy | Bytes | Any | **Done** |
+| E2 | Agent idle RSS | Same binaries: run, wait for `READY` plus 5 s, take one RSS sample per run, three runs (`ps -o rss=` on macOS, `VmRSS` on Linux, `WorkingSet64` and `PrivateMemorySize64` on Windows). YARA rule count sweep 1, 100, 1,000, 10,000 | KiB RSS | Mac (done), VMs | **First results** |
 | E3 | SQLite insert EPS | `sqlite-eps`: WAL, ~500-byte rows, batch 1 / 100 / 1,000 / 10,000, `synchronous` NORMAL / FULL, 0 or 2 secondary indexes, 200k to 1M rows | rows/s, bytes on disk | Mac (done), 1 vCPU / 1 GB VM | **First results** |
 | E4 | Rustinel resource use | Its own `scripts/bench` on a Linux VM (root + eBPF; not possible on the Mac without the ES setup), default rules, idle and its synthetic workload | RSS, CPU %, drops | Linux VM | Planned |
 | E5 | Agent CPU under low load | eBPF prototype (Aya) + fixed workload (e.g. 50 process starts/s, 200 file writes/s) for 10 min; `pidstat -u 1` | median and p95 CPU % | Linux VM | Planned |
@@ -53,13 +53,13 @@ From a scratch directory outside the repo, with Rust installed:
 ```sh
 mkdir -p /tmp/sf-bench && cd /tmp/sf-bench
 for p in hello yarax yarax-pulley skeleton sqlite-eps; do cargo new -q --vcs none $p; done
-(cd yarax && cargo add yara-x)
-(cd yarax-pulley && cargo add yara-x --features pulley)
-(cd sqlite-eps && cargo add rusqlite --features bundled)
-(cd skeleton && cargo add yara-x rusqlite --features rusqlite/bundled \
-   && cargo add tokio --features rt,time,macros,net \
-   && cargo add rustls --no-default-features --features ring,std,tls12 \
-   && cargo add sysinfo serde_json)
+(cd yarax && cargo add yara-x@=1.25.0)
+(cd yarax-pulley && cargo add yara-x@=1.25.0 --features pulley)
+(cd sqlite-eps && cargo add rusqlite@=0.44.0 --features bundled)
+(cd skeleton && cargo add yara-x@=1.25.0 rusqlite@=0.44.0 --features rusqlite/bundled \
+   && cargo add tokio@=1.54.2 --features rt,time,macros,net \
+   && cargo add rustls@=0.23.49 --no-default-features --features ring,std,tls12 \
+   && cargo add sysinfo@=0.40.5 serde_json@=1.0.157)
 # copy experiments/<name>.rs to <name>/src/main.rs and append experiments/profiles.toml to each Cargo.toml
 export CARGO_TARGET_DIR=/tmp/sf-bench/target
 for p in hello yarax yarax-pulley skeleton sqlite-eps; do (cd $p && cargo build --profile release && cargo build --profile size); done
@@ -67,3 +67,5 @@ sh /path/to/repo/research/benchmarks/experiments/measure.sh /tmp/sf-bench/target
 ```
 
 `measure.sh` prints one line per measurement; the numbers in results.md are its raw output.
+
+The `cargo add` lines pin direct dependencies. For transitive ones, copy [experiments/Cargo.lock](experiments/Cargo.lock) (the `skeleton` lockfile; the other three experiments resolved identical versions for every crate they share with it) into each project before building, or run `cargo update --precise` for any crate that drifts.
