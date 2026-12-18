@@ -1,6 +1,6 @@
 # Data model: finding, asset, evidence, audit run (v0.5)
 
-Implements ADR-0007 (internal model, SARIF and OCSF export) and ADR-0003 (SQLite, content-addressed hash-chained evidence) as a schema sketch. Research only: the SQL below was loaded into an in-memory SQLite 3.50.4 database (Python `sqlite3`) and its invariant `CHECK`s and triggers were exercised by [benchmarks/experiments/data_model_check.py](benchmarks/experiments/data_model_check.py) (all six rejections fire). Nothing else was run.
+Implements ADR-0007 (internal model, SARIF and OCSF export) and ADR-0003 (SQLite, content-addressed hash-chained evidence) as a schema sketch. Research only: the SQL below was loaded into an in-memory SQLite 3.50.4 database (Python `sqlite3`) and its invariants were exercised by [benchmarks/experiments/data_model_check.py](benchmarks/experiments/data_model_check.py) (see "What the schema enforces" below). Nothing else was run.
 
 Standards versions, Verified on 2026-12-18:
 - **OCSF 1.10.0**: release tag `1.10` at `ocsf/ocsf-schema@2d209039d9c476ab76e83fb58b6f99374d40a994` (`version.json` says `1.10.0`). Correction to v0.4: the pin used there, `46ec52ee`, is `main` and reports `1.11.0-dev`. The finding classes and the objects used below are byte-identical at both commits, so the v0.4 class choices stand.
@@ -93,7 +93,7 @@ CREATE TABLE audit_run (
   coverage      TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(coverage)), -- checks run, skipped, blind spots
   started_at    INTEGER,
   finished_at   INTEGER,
-  CHECK (requested_by NOT LIKE 'ai:%' OR trigger = 'on_demand') -- AI may ask for a read-only on-demand run only
+  CHECK (requested_by NOT LIKE 'ai:%' OR trigger = 'on_demand') -- AI: on-demand only; read_only scope by trigger below
 );
 
 CREATE TABLE finding (
@@ -125,7 +125,7 @@ CREATE TABLE finding (
   verified_by_run_id TEXT REFERENCES audit_run(id), -- the run that proved the fix
   FOREIGN KEY (rule_id, rule_version) REFERENCES rule(id, version),
   CHECK (state <> 'suppressed' OR suppression IS NOT NULL),
-  CHECK (state <> 'resolved' OR verified_by_run_id IS NOT NULL)  -- no resolution without a verification run
+  CHECK (state <> 'resolved' OR verified_by_run_id IS NOT NULL)  -- plus trigger: must be a verification run for this finding
 );
 CREATE INDEX finding_open ON finding(state, severity) WHERE state NOT IN ('resolved','archived');
 CREATE INDEX finding_asset ON finding(asset_id);
@@ -193,7 +193,7 @@ CREATE TABLE approval (
   request_id  TEXT NOT NULL REFERENCES action_request(id),
   approver    TEXT NOT NULL CHECK (approver LIKE 'human:%'), -- AI and services never approve
   decision    TEXT NOT NULL CHECK (decision IN ('approve','reject')),
-  request_hash TEXT NOT NULL,             -- must equal action_request.request_hash
+  request_hash TEXT NOT NULL,             -- equal to action_request.request_hash (trigger below)
   assertion   BLOB NOT NULL,              -- WebAuthn assertion over request_hash (threat-model.md TB1)
   at          INTEGER NOT NULL
 );
@@ -207,11 +207,64 @@ CREATE TABLE ai_annotation (              -- ADR-0006: always untrusted, always 
   text        TEXT NOT NULL,
   created_at  INTEGER NOT NULL
 );
+-- Invariants that a CHECK cannot express (cross-row), as triggers.
+-- Scopes, approvals, evidence and chain heads are immutable once written.
+CREATE TRIGGER scope_immutable BEFORE UPDATE ON scope BEGIN SELECT RAISE(ABORT, 'immutable: create a new scope'); END;
+CREATE TRIGGER scope_no_delete BEFORE DELETE ON scope BEGIN SELECT RAISE(ABORT, 'immutable'); END;
+CREATE TRIGGER approval_no_update BEFORE UPDATE ON approval BEGIN SELECT RAISE(ABORT, 'append-only'); END;
+CREATE TRIGGER approval_no_delete BEFORE DELETE ON approval BEGIN SELECT RAISE(ABORT, 'append-only'); END;
+CREATE TRIGGER evidence_no_update BEFORE UPDATE ON evidence BEGIN SELECT RAISE(ABORT, 'append-only'); END;
+CREATE TRIGGER evidence_no_delete BEFORE DELETE ON evidence BEGIN SELECT RAISE(ABORT, 'append-only'); END;
+CREATE TRIGGER chain_head_no_update BEFORE UPDATE ON chain_head BEGIN SELECT RAISE(ABORT, 'append-only'); END;
+CREATE TRIGGER chain_head_no_delete BEFORE DELETE ON chain_head BEGIN SELECT RAISE(ABORT, 'append-only'); END;
+
+-- Evidence chain: seq 0 has no predecessor; seq n must point at the asset's seq n-1.
+CREATE TRIGGER evidence_chain BEFORE INSERT ON evidence
+WHEN (NEW.chain_seq = 0 AND NEW.prev_hash IS NOT NULL)
+  OR (NEW.chain_seq > 0 AND NEW.prev_hash IS NOT
+      (SELECT hash FROM evidence WHERE asset_id = NEW.asset_id AND chain_seq = NEW.chain_seq - 1))
+BEGIN SELECT RAISE(ABORT, 'evidence chain broken'); END;
+
+-- AI may only start runs on read_only scopes (threat-model.md P3).
+CREATE TRIGGER audit_run_ai_read_only BEFORE INSERT ON audit_run
+WHEN NEW.requested_by LIKE 'ai:%' AND (SELECT mode FROM scope WHERE id = NEW.scope_id) IS NOT 'read_only'
+BEGIN SELECT RAISE(ABORT, 'AI runs need a read_only scope'); END;
+CREATE TRIGGER audit_run_fixed BEFORE UPDATE OF scope_id, requested_by, trigger, verifies_finding_id ON audit_run
+BEGIN SELECT RAISE(ABORT, 'run identity is immutable'); END;
+
+-- Action requests cannot change after creation; approvals must match the request hash.
+CREATE TRIGGER action_request_fixed BEFORE UPDATE OF template, params, requested_by, request_hash, expires_at, finding_id ON action_request
+BEGIN SELECT RAISE(ABORT, 'request is immutable'); END;
+CREATE TRIGGER approval_matches_request BEFORE INSERT ON approval
+WHEN NEW.request_hash IS NOT (SELECT request_hash FROM action_request WHERE id = NEW.request_id)
+BEGIN SELECT RAISE(ABORT, 'approval does not match request'); END;
+
+-- Findings start as 'new'; every state change needs a matching finding_event written first;
+-- 'resolved' needs a succeeded verification run that targets this finding.
+CREATE TRIGGER finding_starts_new BEFORE INSERT ON finding WHEN NEW.state <> 'new'
+BEGIN SELECT RAISE(ABORT, 'findings start as new'); END;
+CREATE TRIGGER finding_state_has_event BEFORE UPDATE OF state ON finding
+WHEN NEW.state IS NOT OLD.state AND NOT EXISTS (
+  SELECT 1 FROM (SELECT from_state, to_state FROM finding_event WHERE finding_id = NEW.id ORDER BY rowid DESC LIMIT 1)
+  WHERE from_state IS OLD.state AND to_state = NEW.state)
+BEGIN SELECT RAISE(ABORT, 'state change without matching finding_event'); END;
+CREATE TRIGGER finding_resolved_verified BEFORE UPDATE OF state, verified_by_run_id ON finding
+WHEN NEW.state = 'resolved' AND NOT EXISTS (
+  SELECT 1 FROM audit_run WHERE id = NEW.verified_by_run_id
+    AND trigger = 'verification' AND verifies_finding_id = NEW.id AND status = 'succeeded')
+BEGIN SELECT RAISE(ABORT, 'resolved needs a succeeded verification run for this finding'); END;
 ```
 
-The `CHECK` constraints are a second line of defence for invariants that Cedar and the executor enforce first (threat-model.md): AI cannot approve, cannot resolve or suppress, cannot start anything but an on-demand run, and nothing is resolved without a verification run. They cost nothing at insert time (Hypothesis; insert cost is measured without them in [benchmarks/results.md](benchmarks/results.md)).
+**What the schema enforces, and what it does not.** The `CHECK`s and triggers are a second line of defence behind Cedar and the executor (threat-model.md). [benchmarks/experiments/data_model_check.py](benchmarks/experiments/data_model_check.py) checks every invariant below with a statement that must be rejected, plus the legal path that must be accepted:
+- AI principals cannot approve, cannot move a finding past `triaged`, and can only start `on_demand` runs on `read_only` scopes.
+- `resolved` needs a succeeded `verification` run whose `verifies_finding_id` is this finding.
+- Every finding state change needs a matching `finding_event` (same from and to state) written just before it; findings are created as `new`.
+- Approvals must carry their request's hash; requests, scopes and run identities cannot be changed after creation.
+- `finding_event`, `approval`, `evidence` and `chain_head` are append-only, and each evidence row must link to its asset's previous one.
 
-Telemetry events are **not** in this database's main tables. They go into an append-only `event` table (or Parquet partitions, ADR-0003) whose insert rate is benchmark E2; findings reference telemetry only through evidence blobs.
+Limits: the database cannot authenticate who wrote an `actor` or `approver` string; that comes from the authenticated session and Cedar. A process with write access to the database file can drop the triggers. So these rules catch application bugs and a partly compromised code path, not an attacker holding the `securityd` account; that case is covered by the signed chain heads exported off-host (ADR-0003) and the executor's own checks (ADR-0002). Retention deletes are out of scope of this sketch: they would need a separate, logged maintenance path. The insert cost of the triggers is not measured (E3 ran without them).
+
+Telemetry events are **not** in this database's main tables. They go into an append-only `event` table (or Parquet partitions, ADR-0003) whose insert rate is benchmark E3; findings reference telemetry only through evidence blobs.
 
 ## Finding lifecycle
 
@@ -230,10 +283,10 @@ Telemetry events are **not** in this database's main tables. They go into an app
 ```
 
 Rules:
-1. Only a **verification audit run** moves a finding to `resolved` (schema `CHECK`). A human or the executor can only move it to `pending_verification`.
+1. Only a succeeded **verification audit run** for this finding moves it to `resolved` (enforced by trigger). A human or the executor can only move it to `pending_verification`.
 2. A finding not seen in a later normal run is **not** resolved automatically; it stays open and is marked stale in the UI until a verification run confirms. Reason: an agent that stopped reporting must not look like a fix (threat model TB8).
 3. Suppression always has a reason, an actor and an expiry.
-4. Every transition is a `finding_event` row with the actor's principal type.
+4. Every transition is a `finding_event` row with the actor's principal type (enforced by trigger; the actor string itself is set by the application).
 
 ## Mapping to SARIF 2.1.0 and OCSF 1.10
 
